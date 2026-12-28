@@ -23,5 +23,5 @@
 
 ## Credits
 
-Started from the ideas in [*Ray Tracing in One Weekend*](https://raytracing.github.io/books/RayTracingInOneWeekend.html) and [*The Next Week*](https://raytracing.github.io/books/RayTracingTheNextWeek.html)
+Started from the ideas in [*Ray Tracing in One Weekend*](https://raytracing.github.io/books/RayTracingInOneWeekend.html) and [*The Next Week*](https://raytracing.github.io/books/RayTracingTheNextWeek.html)  
 Image IO is stb
