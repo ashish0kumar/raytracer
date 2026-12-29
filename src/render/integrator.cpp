@@ -1,4 +1,5 @@
 #include "integrator.h"
+#include "../shade/sampling.h"
 
 namespace {
 
@@ -39,7 +40,7 @@ Color directLight(const Scene& scene, const Hit& h, double time, Rng& rng) {
     if (s.mat != L->material()) return {};
 
     double pdf = 1.0 / (2 * kPi * (1 - cosMax) * lights.size());
-    double phase = fog ? 1 / (4 * kPi) : cosSurf / kPi;
+    double phase = scatteringPdf(h.mat->kind, h.n, dir);
     return filter * s.mat->albedo->sample(s.u, s.v, s.p) * (phase / pdf);
 }
 
@@ -97,16 +98,17 @@ Color trace(const Scene& scene, Ray ray, int maxDepth, Rng& rng) {
 
         switch (m.kind) {
             case Material::Kind::Matte:
-            case Material::Kind::Fog:
+            case Material::Kind::Fog: {
                 gather(weight * albedo * directLight(scene, h, ray.time, rng));
                 sampledLights = true;
                 bounced = true;
-                next = rng.unitVector();
-                if (m.kind == Material::Kind::Matte) {
-                    next += h.n;
-                    if (dot(next, next) < 1e-12) next = h.n;
-                }
+
+                Scatter pick = sampleScatter(m.kind, h.n, rng);
+                if (pick.pdf <= 0) return out;
+                next = pick.dir;
+                weight *= scatteringPdf(m.kind, h.n, next) / pick.pdf;
                 break;
+            }
             case Material::Kind::Metal:
                 sampledLights = false;
                 next = normalize(reflect(ray.d, h.n)) + rng.unitVector() * m.roughness;
