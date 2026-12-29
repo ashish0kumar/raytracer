@@ -3,11 +3,14 @@
 #include "../core/rng.h"
 #include "../shade/material.h"
 
+struct Primitive;
+
 struct Hit {
     double t = 0, u = 0, v = 0;
     Vec3 p, n;
     bool front = true;
     const Material* mat = nullptr;
+    const Primitive* shape = nullptr;
 
     void orient(const Ray& r, const Vec3& outward) {
         front = dot(r.d, outward) < 0;
@@ -24,7 +27,6 @@ struct Primitive {
 
 // a shape that can also be aimed at
 struct Emitter : Primitive {
-    // picks a direction from `from` to this shape, returns its solid angle pdf (0 = no good)
     virtual double sample(const Vec3& from, Rng& rng, Vec3& dir) const = 0;
-    virtual const Material* material() const = 0;
+    virtual double pdf(const Vec3& from, const Hit& h) const = 0;
 };

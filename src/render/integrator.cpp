@@ -3,6 +3,11 @@
 
 namespace {
 
+// power heuristic: trust whichever strategy was more likely to find this direction
+double misWeight(double used, double other) {
+    return used * used / (used * used + other * other);
+}
+
 // aim at one random light and see if we can reach it
 Color directLight(const Scene& scene, const Hit& h, double time, Rng& rng) {
     const auto& lights = scene.lights();
@@ -20,24 +25,29 @@ Color directLight(const Scene& scene, const Hit& h, double time, Rng& rng) {
     // shadow rays go straight through glass, loses caustics, saves lot of noise
     Ray shadow{h.p, dir, time};
     Color filter(1);
+    bool glassed = false;
     Hit s;
     for (int pane = 0;; ++pane) {
         if (pane > 8 || !scene.intersect(shadow, kEps, kInf, s, rng)) return {};
         if (s.mat->kind != Material::Kind::Glass) break;
         if (s.front) filter *= s.mat->albedo->sample(s.u, s.v, s.p) * 0.92;
         shadow.o = s.p;
+        glassed = true;
     }
-    if (s.mat != L->material()) return {};
+    if (s.shape != L) return {};
 
     double pdf = lightPdf / lights.size();
     double phase = scatteringPdf(h.mat->kind, h.n, dir);
-    return filter * s.mat->albedo->sample(s.u, s.v, s.p) * (phase / pdf);
+    // bounce rays can't take this route through glass, so no sharing then
+    double share = glassed ? 1 : misWeight(pdf, phase);
+    return filter * s.mat->albedo->sample(s.u, s.v, s.p) * (share * phase / pdf);
 }
 
-bool isSampledLight(const Scene& scene, const Material* m) {
+// chance that directLight() would have aimed here. 0 if it's not one of the lights
+double lightPdf(const Scene& scene, const Vec3& from, const Hit& h) {
     for (const Emitter* L : scene.lights())
-        if (L->material() == m) return true;
-    return false;
+        if (L == h.shape) return L->pdf(from, h) / scene.lights().size();
+    return 0;
 }
 
 Vec3 glassBounce(const Ray& r, const Hit& h, double ior, Rng& rng) {
@@ -59,13 +69,15 @@ Vec3 glassBounce(const Ray& r, const Hit& h, double ior, Rng& rng) {
 
 Color trace(const Scene& scene, Ray ray, int maxDepth, Rng& rng) {
     Color out, weight(1);
-    bool sampledLights = false;   // already counted the lights for this path segment or not
-    bool bounced = false;         // past the first rough surface
+    double bouncePdf = 0;  // 0 = camera/mirror-like, nothing to share with
+    Vec3 bounceFrom;
+    bool viaGlass = false;
+    bool bounced = false;  // past the first rough surface
 
     // indirect light gets capped harder, that's where fireflies come from
     auto gather = [&](Color c) {
         double peak = maxComponent(c);
-        if (bounced && peak > 4) c *= 4 / peak;
+        if (bounced && peak > 10) c *= 10 / peak;
         out += c;
     };
 
@@ -78,8 +90,13 @@ Color trace(const Scene& scene, Ray ray, int maxDepth, Rng& rng) {
 
         const Material& m = *h.mat;
         if (m.kind == Material::Kind::Emit) {
-            if (!sampledLights || !isSampledLight(scene, h.mat))
-                gather(weight * m.albedo->sample(h.u, h.v, h.p));
+            double share = 1;
+            if (bouncePdf > 0) {
+                double other = lightPdf(scene, bounceFrom, h);
+                // through glass the shadow ray already counted it
+                if (other > 0) share = viaGlass ? 0 : misWeight(bouncePdf, other);
+            }
+            gather(weight * m.albedo->sample(h.u, h.v, h.p) * share);
             break;
         }
 
@@ -90,22 +107,25 @@ Color trace(const Scene& scene, Ray ray, int maxDepth, Rng& rng) {
             case Material::Kind::Matte:
             case Material::Kind::Fog: {
                 gather(weight * albedo * directLight(scene, h, ray.time, rng));
-                sampledLights = true;
                 bounced = true;
 
                 Scatter pick = sampleScatter(m.kind, h.n, rng);
                 if (pick.pdf <= 0) return out;
                 next = pick.dir;
+                bouncePdf = pick.pdf;
+                bounceFrom = h.p;
+                viaGlass = false;
                 weight *= scatteringPdf(m.kind, h.n, next) / pick.pdf;
                 break;
             }
             case Material::Kind::Metal:
-                sampledLights = false;
+                bouncePdf = 0;
                 next = normalize(reflect(ray.d, h.n)) + rng.unitVector() * m.roughness;
                 if (dot(next, h.n) <= 0) return out;
                 break;
             case Material::Kind::Glass:
                 next = glassBounce(ray, h, m.ior, rng);
+                viaGlass = true;
                 break;
             case Material::Kind::Emit:
                 break;

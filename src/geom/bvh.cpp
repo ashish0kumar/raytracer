@@ -107,6 +107,7 @@ bool Bvh::intersect(const Ray& r, double tMin, double tMax, Hit& h, Rng& rng) co
             for (uint32_t i = 0; i < node.count; ++i) {
                 if (order_[node.first + i]->intersect(r, tMin, tMax, h, rng)) {
                     tMax = h.t;
+                    h.shape = order_[node.first + i];
                     found = true;
                 }
             }

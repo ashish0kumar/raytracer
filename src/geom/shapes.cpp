@@ -49,6 +49,13 @@ double Sphere::sample(const Vec3& from, Rng& rng, Vec3& dir) const {
     return 1 / (2 * kPi * (1 - cosMax));
 }
 
+double Sphere::pdf(const Vec3& from, const Hit&) const {
+    Vec3 to = c_ - from;
+    double dist2 = dot(to, to);
+    if (dist2 <= r_ * r_) return 0;
+    return 1 / (2 * kPi * (1 - std::sqrt(1 - r_ * r_ / dist2)));
+}
+
 Quad::Quad(Vec3 corner, Vec3 a, Vec3 b, const Material* m) : q_(corner), a_(a), b_(b), mat_(m) {
     Vec3 n = cross(a, b);
     n_ = normalize(n);
@@ -92,6 +99,14 @@ double Quad::sample(const Vec3& from, Rng& rng, Vec3& dir) const {
     double cosine = std::fabs(dot(n_, dir));
     if (cosine < 1e-6) return 0;
     // area pdf -> solid angle pdf
+    return dist2 / (cosine * length(cross(a_, b_)));
+}
+
+double Quad::pdf(const Vec3& from, const Hit& h) const {
+    Vec3 to = h.p - from;
+    double dist2 = dot(to, to);
+    double cosine = std::fabs(dot(n_, to)) / std::sqrt(dist2);
+    if (cosine < 1e-6) return 0;
     return dist2 / (cosine * length(cross(a_, b_)));
 }
 

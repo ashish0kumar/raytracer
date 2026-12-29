@@ -7,7 +7,7 @@ public:
     bool intersect(const Ray& r, double tMin, double tMax, Hit& h, Rng& rng) const override;
     Aabb bounds() const override;
     double sample(const Vec3& from, Rng& rng, Vec3& dir) const override;
-    const Material* material() const override { return mat_; }
+    double pdf(const Vec3& from, const Hit& h) const override;
 
 private:
     Vec3 c_, drift_;   // drift = how far it moves over the shutter
@@ -21,7 +21,7 @@ public:
     bool intersect(const Ray& r, double tMin, double tMax, Hit& h, Rng& rng) const override;
     Aabb bounds() const override;
     double sample(const Vec3& from, Rng& rng, Vec3& dir) const override;
-    const Material* material() const override { return mat_; }
+    double pdf(const Vec3& from, const Hit& h) const override;
 
 private:
     Vec3 q_, a_, b_, n_, w_;
