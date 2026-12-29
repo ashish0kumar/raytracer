@@ -1,15 +1,13 @@
 #pragma once
 #include "primitive.h"
 
-class Sphere : public Primitive {
+class Sphere : public Emitter {
 public:
     Sphere(Vec3 c, double r, const Material* m, Vec3 drift = {}) : c_(c), drift_(drift), r_(r), mat_(m) {}
     bool intersect(const Ray& r, double tMin, double tMax, Hit& h, Rng& rng) const override;
     Aabb bounds() const override;
-
-    Vec3 centre() const { return c_; }
-    double radius() const { return r_; }
-    const Material* material() const { return mat_; }
+    double sample(const Vec3& from, Rng& rng, Vec3& dir) const override;
+    const Material* material() const override { return mat_; }
 
 private:
     Vec3 c_, drift_;   // drift = how far it moves over the shutter
@@ -17,11 +15,13 @@ private:
     const Material* mat_;
 };
 
-class Quad : public Primitive {
+class Quad : public Emitter {
 public:
     Quad(Vec3 corner, Vec3 a, Vec3 b, const Material* m);
     bool intersect(const Ray& r, double tMin, double tMax, Hit& h, Rng& rng) const override;
     Aabb bounds() const override;
+    double sample(const Vec3& from, Rng& rng, Vec3& dir) const override;
+    const Material* material() const override { return mat_; }
 
 private:
     Vec3 q_, a_, b_, n_, w_;

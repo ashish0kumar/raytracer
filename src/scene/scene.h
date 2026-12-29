@@ -43,12 +43,13 @@ public:
         return p;
     }
 
-    // a sphere that also gets sampled directly
+    // these also get sampled directly
     void light(Vec3 c, double r, const Material* m) { lights_.push_back(add<Sphere>(c, r, m)); }
+    void panel(Vec3 corner, Vec3 a, Vec3 b, const Material* m) { lights_.push_back(add<Quad>(corner, a, b, m)); }
 
     void commit() { bvh_.build(visible_); }
     bool intersect(const Ray& r, double tMin, double tMax, Hit& h, Rng& rng) const { return bvh_.intersect(r, tMin, tMax, h, rng); }
-    const std::vector<const Sphere*>& lights() const { return lights_; }
+    const std::vector<const Emitter*>& lights() const { return lights_; }
     Color sky(const Vec3& dir) const;
 
 private:
@@ -61,6 +62,6 @@ private:
     std::vector<std::unique_ptr<Material>> materials_;
     std::vector<std::unique_ptr<Primitive>> prims_;
     std::vector<const Primitive*> visible_;
-    std::vector<const Sphere*> lights_;
+    std::vector<const Emitter*> lights_;
     Bvh bvh_;
 };

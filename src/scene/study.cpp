@@ -169,5 +169,7 @@ void buildStudy(Scene& s, CameraSettings& cam) {
     cam.aperture = 0.1;
     cam.focusDist = length(Vec3(-0.9, 2.95, 0.9) - cam.position);
 
+    s.panel({-2, 7, 1}, {3, 0, 0}, {0, 0, 1.5}, s.emit(Color(3, 2.5, 2)));
+
     s.commit();
 }

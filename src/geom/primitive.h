@@ -21,3 +21,10 @@ struct Primitive {
     virtual bool intersect(const Ray& r, double tMin, double tMax, Hit& h, Rng& rng) const = 0;
     virtual Aabb bounds() const = 0;
 };
+
+// a shape that can also be aimed at
+struct Emitter : Primitive {
+    // picks a direction from `from` to this shape, returns its solid angle pdf (0 = no good)
+    virtual double sample(const Vec3& from, Rng& rng, Vec3& dir) const = 0;
+    virtual const Material* material() const = 0;
+};

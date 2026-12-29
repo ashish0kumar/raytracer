@@ -32,6 +32,23 @@ Aabb Sphere::bounds() const {
     return box;
 }
 
+double Sphere::sample(const Vec3& from, Rng& rng, Vec3& dir) const {
+    Vec3 to = c_ - from;
+    double dist2 = dot(to, to);
+    if (dist2 <= r_ * r_) return 0;
+
+    // uniform inside the cone the sphere covers
+    double cosMax = std::sqrt(1 - r_ * r_ / dist2);
+    double cosT = 1 - rng.uniform() * (1 - cosMax);
+    double sinT = std::sqrt(std::max(0.0, 1 - cosT * cosT));
+    double phi = rng.uniform(0, 2 * kPi);
+
+    Vec3 w = to / std::sqrt(dist2), a, b;
+    basis(w, a, b);
+    dir = a * (std::cos(phi) * sinT) + b * (std::sin(phi) * sinT) + w * cosT;
+    return 1 / (2 * kPi * (1 - cosMax));
+}
+
 Quad::Quad(Vec3 corner, Vec3 a, Vec3 b, const Material* m) : q_(corner), a_(a), b_(b), mat_(m) {
     Vec3 n = cross(a, b);
     n_ = normalize(n);
@@ -64,6 +81,18 @@ Aabb Quad::bounds() const {
     box.lo = box.lo - Vec3(kEps);
     box.hi = box.hi + Vec3(kEps);
     return box;
+}
+
+double Quad::sample(const Vec3& from, Rng& rng, Vec3& dir) const {
+    double u = rng.uniform(), v = rng.uniform();
+    Vec3 to = q_ + a_ * u + b_ * v - from;
+    double dist2 = dot(to, to);
+    dir = to / std::sqrt(dist2);
+
+    double cosine = std::fabs(dot(n_, dir));
+    if (cosine < 1e-6) return 0;
+    // area pdf -> solid angle pdf
+    return dist2 / (cosine * length(cross(a_, b_)));
 }
 
 Box::Box(Vec3 centre, Vec3 size, const Material* m, double yawDeg)

@@ -3,25 +3,15 @@
 
 namespace {
 
-// sample the cone each light sphere covers, as seen from p
+// aim at one random light and see if we can reach it
 Color directLight(const Scene& scene, const Hit& h, double time, Rng& rng) {
     const auto& lights = scene.lights();
     if (lights.empty()) return {};
 
-    const Sphere* L = lights[rng.next() % lights.size()];
-    Vec3 to = L->centre() - h.p;
-    double dist2 = dot(to, to);
-    double r2 = L->radius() * L->radius();
-    if (dist2 <= r2) return {};
-
-    double cosMax = std::sqrt(1 - r2 / dist2);
-    double cosT = 1 - rng.uniform() * (1 - cosMax);
-    double sinT = std::sqrt(std::max(0.0, 1 - cosT * cosT));
-    double phi = rng.uniform(0, 2 * kPi);
-
-    Vec3 w = to / std::sqrt(dist2), a, b;
-    basis(w, a, b);
-    Vec3 dir = a * (std::cos(phi) * sinT) + b * (std::sin(phi) * sinT) + w * cosT;
+    const Emitter* L = lights[rng.next() % lights.size()];
+    Vec3 dir;
+    double lightPdf = L->sample(h.p, rng, dir);
+    if (lightPdf <= 0) return {};
 
     bool fog = h.mat->kind == Material::Kind::Fog;
     double cosSurf = fog ? 1 : dot(h.n, dir);
@@ -39,13 +29,13 @@ Color directLight(const Scene& scene, const Hit& h, double time, Rng& rng) {
     }
     if (s.mat != L->material()) return {};
 
-    double pdf = 1.0 / (2 * kPi * (1 - cosMax) * lights.size());
+    double pdf = lightPdf / lights.size();
     double phase = scatteringPdf(h.mat->kind, h.n, dir);
     return filter * s.mat->albedo->sample(s.u, s.v, s.p) * (phase / pdf);
 }
 
 bool isSampledLight(const Scene& scene, const Material* m) {
-    for (const Sphere* L : scene.lights())
+    for (const Emitter* L : scene.lights())
         if (L->material() == m) return true;
     return false;
 }
