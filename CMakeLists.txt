@@ -24,6 +24,7 @@ add_executable(raytracer
   src/render/renderer.cpp
   src/scene/scene.cpp
   src/scene/study.cpp
+  src/scene/cornell.cpp
   src/shade/noise.cpp
   src/shade/texture.cpp)
 

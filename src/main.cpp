@@ -3,11 +3,12 @@
 #include <cstdlib>
 #include <cstring>
 #include "render/renderer.h"
+#include "scene/cornell.h"
 #include "scene/study.h"
 
 int main(int argc, char** argv) {
     int width = 1200, spp = 256, depth = 16, threads = 0;
-    std::string out = "study.png";
+    std::string out, name = "study";
 
     for (int i = 1; i < argc; i += 2) {
         const char* key = argv[i];
@@ -17,8 +18,9 @@ int main(int argc, char** argv) {
         else if (val && !std::strcmp(key, "-d")) depth = std::atoi(val);
         else if (val && !std::strcmp(key, "-t")) threads = std::atoi(val);
         else if (val && !std::strcmp(key, "-o")) out = val;
+        else if (val && !std::strcmp(key, "--scene")) name = val;
         else {
-            std::fprintf(stderr, "usage: raytracer [-w width] [-s spp] [-d depth] [-t threads] [-o file.png]\n");
+            std::fprintf(stderr, "usage: raytracer [-w width] [-s spp] [-d depth] [-t threads] [-o file.png] [--scene study|cornell]\n");
             return 1;
         }
     }
@@ -29,9 +31,15 @@ int main(int argc, char** argv) {
 
     Scene scene;
     CameraSettings view;
-    buildStudy(scene, view);
+    if (name == "study") buildStudy(scene, view);
+    else if (name == "cornell") buildCornell(scene, view);
+    else {
+        std::fprintf(stderr, "no scene called %s\n", name.c_str());
+        return 1;
+    }
+    if (out.empty()) out = name + ".png";
 
-    Film film(width, width * 9 / 16);
+    Film film(width, int(width / view.aspect));
     Camera cam(view, film.width, film.height);
     Renderer renderer(threads);
 

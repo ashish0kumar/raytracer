@@ -10,6 +10,7 @@ struct CameraSettings {
     double fovDeg = 40;
     double aperture = 0;
     double focusDist = 5;
+    double aspect = 16.0 / 9.0;
 };
 
 class Camera {
