@@ -2,6 +2,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include "render/renderer.h"
 #include "scene/cornell.h"
 #include "scene/study.h"
@@ -37,7 +38,10 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "no scene called %s\n", name.c_str());
         return 1;
     }
-    if (out.empty()) out = name + ".png";
+    if (out.empty()) {
+        std::filesystem::create_directories("renders");
+        out = "renders/" + name + ".png";
+    }
 
     Film film(width, int(width / view.aspect));
     Camera cam(view, film.width, film.height);

@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-    <img src="study.png" width="60%" />
+    <img src="renders/study.png" width="60%" />
 </p>
 
 ## Commands
