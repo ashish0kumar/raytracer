@@ -34,7 +34,8 @@ void desk(Scene& s) {
 }
 
 void lamp(Scene& s) {
-    auto brass = s.metal(Color(0.80, 0.60, 0.30), 0.18);
+    // auto brass = s.metal(Color(0.80, 0.60, 0.30), 0.18);
+    auto brass = s.gloss(Color(0.80, 0.60, 0.30), 0.3);
     s.add<Box>(Vec3(-2.9, 2.08, -0.4), Vec3(0.9, 0.16, 0.9), brass, 20);
     s.add<Box>(Vec3(-2.9, 2.75, -0.4), Vec3(0.1, 1.2, 0.1), brass);
     s.light(Vec3(-2.9, 3.68, -0.4), 0.34, s.emit(Color(42, 25, 11)));
@@ -68,7 +69,8 @@ void snowGlobe(Scene& s) {
 }
 
 void trinkets(Scene& s) {
-    s.add<Sphere>(Vec3(0.75, 2.45, -0.5), 0.45, s.metal(Color(0.85, 0.87, 0.92), 0.02));
+    // s.add<Sphere>(Vec3(0.75, 2.45, -0.5), 0.45, s.metal(Color(0.85, 0.87, 0.92), 0.02));
+    s.add<Sphere>(Vec3(0.75, 2.45, -0.5), 0.45, s.gloss(Color(0.85, 0.87, 0.92), 0.3));
     s.add<Sphere>(Vec3(1.45, 2.24, 0.75), 0.24, s.glass(1.5, Color(0.55, 0.95, 0.75)));
 
     // a marble still rolling, gives the motion blur
@@ -128,7 +130,8 @@ void tree(Scene& s) {
     s.add<Box>(top, Vec3(0.05, 0.62, 0.05), glow);
 
     // presents
-    auto ribbon = s.metal(Color(0.9, 0.7, 0.3), 0.25);
+    // auto ribbon = s.metal(Color(0.9, 0.7, 0.3), 0.25);
+    auto ribbon = s.gloss(Color(0.9, 0.7, 0.3), 0.35);
     auto present = [&](Vec3 p, double size, Color paper, double yaw) {
         Vec3 c = p + Vec3(0, size / 2, 0);
         s.add<Box>(c, Vec3(size), s.matte(paper), yaw);
@@ -155,7 +158,8 @@ void buildStudy(Scene& s, CameraSettings& cam) {
     tree(s);
 
     // the cube
-    s.add<Box>(Vec3(-1.95, 2.3, 0.95), Vec3(0.6), s.metal(Color(0.25, 0.7, 0.75), 0.12), 32);
+    // s.add<Box>(Vec3(-1.95, 2.3, 0.95), Vec3(0.6), s.metal(Color(0.25, 0.7, 0.75), 0.12), 32);
+    s.add<Box>(Vec3(-1.95, 2.3, 0.95), Vec3(0.6), s.gloss(Color(0.25, 0.7, 0.75), 0.25), 32);
 
     auto moon = s.texture<Mottled>(Color(2.2, 2.3, 2.6), Color(5.0, 5.2, 5.6), 0.55, -0.3, 0.3);
     s.light(Vec3(6.2, 8.2, -30), 1.6, s.emit(moon));

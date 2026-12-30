@@ -2,7 +2,7 @@
 #include "texture.h"
 
 struct Material {
-    enum class Kind { Matte, Metal, Glass, Emit, Fog };
+    enum class Kind { Matte, Metal, Glass, Emit, Fog, Gloss };
 
     Kind kind;
     const Texture* albedo;

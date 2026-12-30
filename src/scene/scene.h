@@ -22,6 +22,7 @@ public:
     const Material* matte(const Texture* t) { return material({Material::Kind::Matte, t}); }
     const Material* matte(Color c) { return matte(texture<Solid>(c)); }
     const Material* metal(Color c, double rough) { return material({Material::Kind::Metal, texture<Solid>(c), rough}); }
+    const Material* gloss(Color c, double rough) { return material({Material::Kind::Gloss, texture<Solid>(c), rough}); }
     const Material* glass(double ior, Color tint = Color(1)) { return material({Material::Kind::Glass, texture<Solid>(tint), 0, ior}); }
     const Material* emit(const Texture* t) { return material({Material::Kind::Emit, t}); }
     const Material* emit(Color c) { return emit(texture<Solid>(c)); }

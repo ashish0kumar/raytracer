@@ -9,7 +9,7 @@ double misWeight(double used, double other) {
 }
 
 // aim at one random light and see if we can reach it
-Color directLight(const Scene& scene, const Hit& h, double time, Rng& rng) {
+Color directLight(const Scene& scene, const Hit& h, const Color& albedo, const Vec3& view, double time, Rng& rng) {
     const auto& lights = scene.lights();
     if (lights.empty()) return {};
 
@@ -18,9 +18,8 @@ Color directLight(const Scene& scene, const Hit& h, double time, Rng& rng) {
     double lightPdf = L->sample(h.p, rng, dir);
     if (lightPdf <= 0) return {};
 
-    bool fog = h.mat->kind == Material::Kind::Fog;
-    double cosSurf = fog ? 1 : dot(h.n, dir);
-    if (cosSurf <= 0) return {};
+    Lobe lobe = evalLobe(*h.mat, albedo, h.n, view, dir);
+    if (lobe.pdf <= 0) return {};
 
     // shadow rays go straight through glass, loses caustics, saves lot of noise
     Ray shadow{h.p, dir, time};
@@ -37,10 +36,9 @@ Color directLight(const Scene& scene, const Hit& h, double time, Rng& rng) {
     if (s.shape != L) return {};
 
     double pdf = lightPdf / lights.size();
-    double phase = scatteringPdf(h.mat->kind, h.n, dir);
     // bounce rays can't take this route through glass, so no sharing then
-    double share = glassed ? 1 : misWeight(pdf, phase);
-    return filter * s.mat->albedo->sample(s.u, s.v, s.p) * (share * phase / pdf);
+    double share = glassed ? 1 : misWeight(pdf, lobe.pdf);
+    return filter * s.mat->albedo->sample(s.u, s.v, s.p) * lobe.value * (share / pdf);
 }
 
 // chance that directLight() would have aimed here. 0 if it's not one of the lights
@@ -105,17 +103,21 @@ Color trace(const Scene& scene, Ray ray, int maxDepth, Rng& rng) {
 
         switch (m.kind) {
             case Material::Kind::Matte:
-            case Material::Kind::Fog: {
-                gather(weight * albedo * directLight(scene, h, ray.time, rng));
+            case Material::Kind::Fog:
+            case Material::Kind::Gloss: {
+                Vec3 view = -normalize(ray.d);
+                gather(weight * directLight(scene, h, albedo, view, ray.time, rng));
                 bounced = true;
 
-                Scatter pick = sampleScatter(m.kind, h.n, rng);
-                if (pick.pdf <= 0) return out;
-                next = pick.dir;
-                bouncePdf = pick.pdf;
+                next = sampleLobe(m, h.n, view, rng);
+                Lobe lobe = evalLobe(m, albedo, h.n, view, next);
+                if (lobe.pdf <= 0) return out;
+                weight *= lobe.value / lobe.pdf;
+                albedo = Color(1);
+
+                bouncePdf = lobe.pdf;
                 bounceFrom = h.p;
                 viaGlass = false;
-                weight *= scatteringPdf(m.kind, h.n, next) / pick.pdf;
                 break;
             }
             case Material::Kind::Metal:
